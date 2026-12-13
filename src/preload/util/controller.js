@@ -16,6 +16,7 @@ axes are read as virtual buttons past that:
 
 const { ipcRenderer } = require('electron')
 const { EventEmitter } = require('events')
+const { createPadFilter } = require('./sdlPadFilter.js')
 
 const emitter = new EventEmitter()
 
@@ -30,6 +31,8 @@ const axisButtons = [
     [ 23, 24 ],
     [ 21, 22 ]
 ]
+
+const shouldIgnore = createPadFilter(process.env)
 
 const pressedButtons = {}
 let buttonRepeatTimeout;
@@ -56,13 +59,8 @@ function pollGamepads() {
         }
     }
 
-    const steamInput = gamepads.find(g => g && g.id.endsWith('(STANDARD GAMEPAD Vendor: 28de Product: 11ff)'))
-    if (steamInput) { //the one true controller here
-        handleGamepad(steamInput)
-    } else {
-        for (let gamepad of gamepads) {
-            if (gamepad && gamepad.connected) handleGamepad(gamepad)
-        }
+    for (let gamepad of gamepads) {
+        if (gamepad && gamepad.connected && !shouldIgnore(gamepad)) handleGamepad(gamepad)
     }
 
     requestAnimationFrame(pollGamepads)
