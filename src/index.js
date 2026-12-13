@@ -269,10 +269,6 @@ async function main() {
         }
     })
 
-    electron.ipcMain.handle('is-steam', () => {
-        return runningOnSteam;
-    })
-
     electron.ipcMain.handle('reload', () => {
         if (win) {
             win.webContents.reload()
