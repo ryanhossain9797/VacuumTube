@@ -32,7 +32,9 @@ const axisButtons = [
     [ 21, 22 ]
 ]
 
-const shouldIgnore = createPadFilter(process.env)
+//chromium reads every controller directly, so under steam input each press would arrive twice (the physical controller, and steam's virtual copy of it)
+//so only the controllers sdl would give a game are read, going by the hints steam gives sdl games (read by the main process)
+const shouldIgnore = createPadFilter(ipcRenderer.sendSync('get-controller-hints'))
 
 const pressedButtons = {}
 let buttonRepeatTimeout;

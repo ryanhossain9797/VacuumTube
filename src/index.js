@@ -40,10 +40,12 @@ const permissions = require('./permissions.js')
 const updater = require('./updater.js')
 const userstyles = require('./userstyles.js')
 const ua = require('./ua.js')
+const sdlControllerHints = require('./sdl-controller-hints.js')
 
 //code
 const youtubeUrl = 'https://www.youtube.com/tv'
 const runningOnSteam = process.env.SteamOS === '1' && process.env.SteamGamepadUI === '1'
+const controllerHints = sdlControllerHints.readControllerHints(process.env) //which controllers steam (or the user) told sdl games to use, for the controller support to follow
 
 let win;
 let config;
@@ -258,6 +260,10 @@ async function main() {
         }
 
         event.returnValue = config;
+    })
+
+    electron.ipcMain.on('get-controller-hints', (event) => {
+        event.returnValue = controllerHints;
     })
 
     //etc helpers
