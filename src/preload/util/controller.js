@@ -55,17 +55,21 @@ function pollGamepads() {
     const gamepads = navigator.getGamepads()
 
     for (let index in pressedButtons) {
-        if (!gamepads[index] && pressedButtons[index]) { //disconnected
+        if (pressedButtons[index] && !isRead(gamepads[index])) { //disconnected, or its slot now holds a controller that's skipped
             releaseAll(pressedButtons[index])
             pressedButtons[index] = null;
         }
     }
 
     for (let gamepad of gamepads) {
-        if (gamepad && gamepad.connected && !shouldIgnore(gamepad)) handleGamepad(gamepad)
+        if (isRead(gamepad)) handleGamepad(gamepad)
     }
 
     requestAnimationFrame(pollGamepads)
+}
+
+function isRead(gamepad) {
+    return !!gamepad && gamepad.connected && !shouldIgnore(gamepad);
 }
 
 function handleGamepad(gamepad) {
