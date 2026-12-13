@@ -78,7 +78,7 @@ function loadController(t, env) {
     controller.on('down', (e) => events.push(`down ${e.code}`))
     controller.on('up', (e) => events.push(`up ${e.code}`))
 
-    return { gamepads, events, poll: () => frame() };
+    return { gamepads, events, poll: () => frame(), controller };
 }
 
 //presses and lets go of A on each pad in turn, and returns the ones whose presses came through
@@ -153,4 +153,33 @@ test('a held button is let go when its slot is taken by a controller that is ski
     t.mock.timers.tick(2000)
 
     assert.deepEqual(events, [ `down ${buttonA}`, `up ${buttonA}` ])
+})
+
+test('reports every controller and whether it is read, for the about page', (t) => {
+    const { gamepads, poll, controller } = loadController(t, steamEnv)
+    gamepads[0] = pad(0, ids.deckBuiltIn)
+    gamepads[2] = pad(2, ids.steamVirtual0)
+    poll()
+
+    assert.deepEqual(controller.controllers().pads, [
+        { slot: 0, name: 'Steam Deck', vidPid: 0x28de1205, skipped: 'ignored' },
+        { slot: 2, name: 'Microsoft X-Box 360 pad 0', vidPid: 0x28de11ff, skipped: null }
+    ])
+    assert.equal(controller.controllers().hints.allowSteamVirtual, true)
+})
+
+test('says when the controllers change, and only then', (t) => {
+    const { gamepads, poll, controller } = loadController(t, steamEnv)
+    poll() //the first frame is the starting point
+
+    let changes = 0;
+    controller.on('controllers-changed', () => changes++)
+
+    gamepads[1] = pad(1, ids.bluetoothPad)
+    poll()
+    poll()
+    gamepads[1] = null;
+    poll()
+
+    assert.equal(changes, 2) //connected, then disconnected
 })

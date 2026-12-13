@@ -4,7 +4,7 @@ const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
 
-const { readControllerHints, hintEnabled, loadVidPidList, parseVidPidList } = require('../src/sdl-controller-hints.js')
+const { readControllerHints, describeHints, hintEnabled, loadVidPidList, parseVidPidList } = require('../src/sdl-controller-hints.js')
 
 const hex = (entries) => entries.map(entry => entry.toString(16).padStart(8, '0'))
 
@@ -55,4 +55,12 @@ test('reads all three hints from the environment', () => {
     assert.deepEqual(hex(hints.allowed), [ '054c0ce6' ])
 
     assert.deepEqual(readControllerHints({}), { allowSteamVirtual: false, allowed: [], ignored: [] })
+})
+
+test('describes the hints for the log', () => {
+    assert.equal(describeHints(readControllerHints({})), 'virtual pads off, 0 ignored, 0 allowed')
+    assert.equal(describeHints(readControllerHints({
+        SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD: '1',
+        SDL_GAMECONTROLLER_IGNORE_DEVICES: '0x28de/0x1205,0x045e/0x0b13'
+    })), 'virtual pads on, 2 ignored, 0 allowed')
 })

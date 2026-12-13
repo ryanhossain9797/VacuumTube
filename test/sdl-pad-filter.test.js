@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const { readControllerHints } = require('../src/sdl-controller-hints.js')
-const { createPadFilter, gamepadVidPid } = require('../src/preload/util/sdlPadFilter.js')
+const { createPadFilter, gamepadVidPid, gamepadName, formatVidPid } = require('../src/preload/util/sdlPadFilter.js')
 
 const steamVirtual = { id: 'Microsoft X-Box 360 pad 0 (STANDARD GAMEPAD Vendor: 28de Product: 11ff)' }
 const deckBuiltIn = { id: 'Steam Deck (Vendor: 28de Product: 1205)' }
@@ -20,37 +20,46 @@ test('reads vendor and product from the end of chromium gamepad ids', () => {
     assert.equal(gamepadVidPid('Pad Vendor: 1234 Product: 5678 (STANDARD GAMEPAD Vendor: 045e Product: 0b13)'), 0x045e0b13) //a lookalike in the name isn't used
 })
 
-test('without steam, every pad but steam virtual pads is read', () => {
-    const shouldIgnore = filterFor({})
+test('shows a controller by its own name and ids', () => {
+    assert.equal(gamepadName(xboxPad.id), 'Xbox Wireless Controller')
+    assert.equal(gamepadName(deckBuiltIn.id), 'Steam Deck')
+    assert.equal(gamepadName(xinputPad.id), 'Xbox 360 Controller')
+    assert.equal(gamepadName('(STANDARD GAMEPAD Vendor: 045e Product: 0b13)'), '(STANDARD GAMEPAD Vendor: 045e Product: 0b13)') //nothing left, so the whole id
+    assert.equal(formatVidPid(0x045e0b13), '045e:0b13')
+    assert.equal(formatVidPid(0x8badf00d), '8bad:f00d')
+})
 
-    assert.equal(shouldIgnore(xboxPad), false)
-    assert.equal(shouldIgnore(deckBuiltIn), false)
-    assert.equal(shouldIgnore(xinputPad), false)
-    assert.equal(shouldIgnore(steamVirtual), true) //steam running in the background must not double presses
+test('without steam, every pad but steam virtual pads is read', () => {
+    const skipReason = filterFor({})
+
+    assert.equal(skipReason(xboxPad), null)
+    assert.equal(skipReason(deckBuiltIn), null)
+    assert.equal(skipReason(xinputPad), null)
+    assert.equal(skipReason(steamVirtual), 'steam_virtual') //steam running in the background must not double presses
 })
 
 test('under steam input, every virtual pad is read and the physical pads steam manages are not', () => {
-    const shouldIgnore = filterFor({
+    const skipReason = filterFor({
         SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD: '1',
         SDL_GAMECONTROLLER_IGNORE_DEVICES: '0x28de/0x1205,0x045e/0x0b13'
     })
 
-    assert.equal(shouldIgnore(steamVirtual), false)
-    assert.equal(shouldIgnore(deckBuiltIn), true)
-    assert.equal(shouldIgnore(xboxPad), true)
-    assert.equal(shouldIgnore(dualSense), false) //not managed by steam input, so read directly
+    assert.equal(skipReason(steamVirtual), null)
+    assert.equal(skipReason(deckBuiltIn), 'ignored')
+    assert.equal(skipReason(xboxPad), 'ignored')
+    assert.equal(skipReason(dualSense), null) //not managed by steam input, so read directly
 })
 
 test('the except list skips every pad not on it, but not steam virtual pads', () => {
-    const shouldIgnore = filterFor({
+    const skipReason = filterFor({
         SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD: '1',
         SDL_GAMECONTROLLER_IGNORE_DEVICES: '0x054c/0x0ce6,0x045e/0x0b13',
         SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT: '0x054c/0x0ce6'
     })
 
-    assert.equal(shouldIgnore(dualSense), false) //the except list wins over the ignore list
-    assert.equal(shouldIgnore(xboxPad), true)
-    assert.equal(shouldIgnore(deckBuiltIn), true)
-    assert.equal(shouldIgnore(steamVirtual), false)
-    assert.equal(shouldIgnore(xinputPad), false)
+    assert.equal(skipReason(dualSense), null) //the except list wins over the ignore list
+    assert.equal(skipReason(xboxPad), 'not_allowed')
+    assert.equal(skipReason(deckBuiltIn), 'not_allowed')
+    assert.equal(skipReason(steamVirtual), null)
+    assert.equal(skipReason(xinputPad), null)
 })

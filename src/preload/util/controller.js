@@ -16,7 +16,7 @@ axes are read as virtual buttons past that:
 
 const { ipcRenderer } = require('electron')
 const { EventEmitter } = require('events')
-const { createPadFilter } = require('./sdlPadFilter.js')
+const { createPadFilter, gamepadName, gamepadVidPid } = require('./sdlPadFilter.js')
 
 const emitter = new EventEmitter()
 
@@ -34,10 +34,12 @@ const axisButtons = [
 
 //chromium reads every controller directly, so under steam input each press would arrive twice (the physical controller, and steam's virtual copy of it)
 //so only the controllers sdl would give a game are read, going by the hints steam gives sdl games (read by the main process)
-const shouldIgnore = createPadFilter(ipcRenderer.sendSync('get-controller-hints'))
+const hints = ipcRenderer.sendSync('get-controller-hints')
+const skipReason = createPadFilter(hints)
 
 const pressedButtons = {}
 let buttonRepeatTimeout;
+let seenControllers = '';
 
 let focused = true;
 
@@ -65,11 +67,29 @@ function pollGamepads() {
         if (isRead(gamepad)) handleGamepad(gamepad)
     }
 
+    const seen = Array.from(gamepads, (gamepad) => gamepad && gamepad.connected ? `${gamepad.index}:${gamepad.id}` : '').join('|')
+    if (seen !== seenControllers) {
+        seenControllers = seen;
+        emitter.emit('controllers-changed')
+    }
+
     requestAnimationFrame(pollGamepads)
 }
 
 function isRead(gamepad) {
-    return !!gamepad && gamepad.connected && !shouldIgnore(gamepad);
+    return !!gamepad && gamepad.connected && !skipReason(gamepad);
+}
+
+//every controller chromium shows, and whether it's read, along with the hints that decided it (for the about page)
+function controllers() {
+    const pads = Array.from(navigator.getGamepads()).filter((gamepad) => gamepad && gamepad.connected).map((gamepad) => ({
+        slot: gamepad.index,
+        name: gamepadName(gamepad.id),
+        vidPid: gamepadVidPid(gamepad.id),
+        skipped: skipReason(gamepad)
+    }))
+
+    return { hints, pads };
 }
 
 function handleGamepad(gamepad) {
@@ -164,5 +184,7 @@ function stopButtonRepeat() {
     clearTimeout(buttonRepeatTimeout)
     clearInterval(buttonRepeatTimeout)
 }
+
+emitter.controllers = controllers;
 
 module.exports = emitter;

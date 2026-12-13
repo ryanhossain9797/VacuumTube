@@ -16,6 +16,11 @@ function readControllerHints(env = process.env) {
     };
 }
 
+//a line for the log, like "virtual pads on, 2 ignored, 0 allowed"
+function describeHints(hints) {
+    return `virtual pads ${hints.allowSteamVirtual ? 'on' : 'off'}, ${hints.ignored.length} ignored, ${hints.allowed.length} allowed`;
+}
+
 //sdl's hint booleans: unset or empty is the default (false here), a value starting with 0 or "false" is false, anything else is true
 function hintEnabled(value) {
     return !!value && !value.startsWith('0') && value.toLowerCase() !== 'false';
@@ -47,6 +52,7 @@ function parseVidPidList(text) {
 
 module.exports = {
     readControllerHints,
+    describeHints,
     hintEnabled,
     loadVidPidList,
     parseVidPidList

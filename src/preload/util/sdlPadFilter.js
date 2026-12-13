@@ -13,21 +13,33 @@ function gamepadVidPid(id) {
     return ((parseInt(match[1], 16) << 16) | parseInt(match[2], 16)) >>> 0;
 }
 
+//the controller's own name, without what chromium adds to the end of gamepad.id
+function gamepadName(id) {
+    return id.replace(/\s*\((?:STANDARD GAMEPAD )?Vendor: [0-9a-f]{4} Product: [0-9a-f]{4}\)$|\s*\(XInput STANDARD GAMEPAD\)$/i, '') || id;
+}
+
+function formatVidPid(vidPid) {
+    return (vidPid >>> 16).toString(16).padStart(4, '0') + ':' + (vidPid & 0xffff).toString(16).padStart(4, '0');
+}
+
+//returns why sdl would skip a gamepad ('steam_virtual', 'not_allowed' or 'ignored'), or null when it's read
 function createPadFilter(hints) {
     const allowed = new Set(hints.allowed)
     const ignored = new Set(hints.ignored)
 
-    return function shouldIgnore(gamepad) {
+    return function skipReason(gamepad) {
         const vidPid = gamepadVidPid(gamepad.id)
-        if (vidPid === null) return false; //no ids to go by (e.g. xinput on windows), so sdl's lists can't apply
+        if (vidPid === null) return null; //no ids to go by (e.g. xinput on windows), so sdl's lists can't apply
 
-        if (vidPid === steamVirtualGamepad) return !hints.allowSteamVirtual;
-        if (allowed.size > 0) return !allowed.has(vidPid);
-        return ignored.has(vidPid);
+        if (vidPid === steamVirtualGamepad) return hints.allowSteamVirtual ? null : 'steam_virtual';
+        if (allowed.size > 0) return allowed.has(vidPid) ? null : 'not_allowed';
+        return ignored.has(vidPid) ? 'ignored' : null;
     }
 }
 
 module.exports = {
     createPadFilter,
-    gamepadVidPid
+    gamepadVidPid,
+    gamepadName,
+    formatVidPid
 }

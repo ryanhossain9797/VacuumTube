@@ -41,6 +41,7 @@ const updater = require('./updater.js')
 const userstyles = require('./userstyles.js')
 const ua = require('./ua.js')
 const sdlControllerHints = require('./sdl-controller-hints.js')
+const { displayServer } = require('./display-server.js')
 
 //code
 const youtubeUrl = 'https://www.youtube.com/tv'
@@ -138,6 +139,10 @@ async function main() {
     if (disabledFeatures.length > 0) {
         electron.app.commandLine.appendSwitch('disable-features', disabledFeatures.join(','))
     }
+
+    const display = displayServer({ ozonePlatform: electron.app.commandLine.getSwitchValue('ozone-platform') }) //after flags.txt, which can set --ozone-platform
+    console.log(`[Controller] Steam Input hints: ${sdlControllerHints.describeHints(controllerHints)}`)
+    if (display) console.log(`[Display] ${display.name}${display.gamescope ? ' (gamescope)' : ''}`)
 
     electron.app.on('window-all-closed', () => {
         if (process.platform !== 'darwin') electron.app.quit()
@@ -265,6 +270,8 @@ async function main() {
     electron.ipcMain.on('get-controller-hints', (event) => {
         event.returnValue = controllerHints;
     })
+
+    electron.ipcMain.handle('get-display-server', () => display)
 
     //etc helpers
     electron.ipcMain.handle('is-focused', () => {
