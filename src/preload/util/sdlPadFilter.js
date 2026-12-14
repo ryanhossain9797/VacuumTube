@@ -1,11 +1,8 @@
-/*
-decides which gamepads to read, the same way sdl decides which controllers a game gets
-the hints are read by the main process (src/sdl-controller-hints.js), with vendor/product pairs packed the way sdl packs them: (vendor << 16) | product
-*/
+//decides which gamepads to read, the same way sdl decides which controllers a game gets
 
 const steamVirtualGamepad = 0x28de11ff; //vendor 28de (valve), product 11ff
 
-//chromium ends gamepad.id with the vendor and product, like "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)"
+//like "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)"
 function gamepadVidPid(id) {
     const match = id.match(/Vendor: ([0-9a-f]{4}) Product: ([0-9a-f]{4})\)$/i)
     if (!match) return null;
@@ -13,7 +10,6 @@ function gamepadVidPid(id) {
     return ((parseInt(match[1], 16) << 16) | parseInt(match[2], 16)) >>> 0;
 }
 
-//the controller's own name, without what chromium adds to the end of gamepad.id
 function gamepadName(id) {
     return id.replace(/\s*\((?:STANDARD GAMEPAD )?Vendor: [0-9a-f]{4} Product: [0-9a-f]{4}\)$|\s*\(XInput STANDARD GAMEPAD\)$/i, '') || id;
 }
@@ -22,7 +18,6 @@ function formatVidPid(vidPid) {
     return (vidPid >>> 16).toString(16).padStart(4, '0') + ':' + (vidPid & 0xffff).toString(16).padStart(4, '0');
 }
 
-//returns why sdl would skip a gamepad ('steam_virtual', 'not_allowed' or 'ignored'), or null when it's read
 function createPadFilter(hints) {
     const allowed = new Set(hints.allowed)
     const ignored = new Set(hints.ignored)

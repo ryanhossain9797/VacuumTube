@@ -46,7 +46,8 @@ const { displayServer } = require('./display-server.js')
 //code
 const youtubeUrl = 'https://www.youtube.com/tv'
 const runningOnSteam = process.env.SteamOS === '1' && process.env.SteamGamepadUI === '1'
-const controllerHints = sdlControllerHints.readControllerHints(process.env) //which controllers steam (or the user) told sdl games to use, for the controller support to follow
+const controllerHints = sdlControllerHints.readControllerHints(process.env)
+const display = displayServer({ ozonePlatform: electron.app.commandLine.getSwitchValue('ozone-platform') }) //before flags.txt, since chromium has already picked by now
 
 let win;
 let config;
@@ -140,7 +141,6 @@ async function main() {
         electron.app.commandLine.appendSwitch('disable-features', disabledFeatures.join(','))
     }
 
-    const display = displayServer({ ozonePlatform: electron.app.commandLine.getSwitchValue('ozone-platform') }) //after flags.txt, which can set --ozone-platform
     console.log(`[Controller] Steam Input hints: ${sdlControllerHints.describeHints(controllerHints)}`)
     if (display) console.log(`[Display] ${display.name}${display.gamescope ? ' (gamescope)' : ''}`)
 

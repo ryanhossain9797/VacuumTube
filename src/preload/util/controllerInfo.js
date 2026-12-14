@@ -1,5 +1,4 @@
-//turns what the controller support sees into rows for the about page's controllers section
-//status is controller.controllers(), display comes from the main process (src/display-server.js), strings are locale.settings.about.controllers
+//rows for the about page's controllers section
 
 const { formatVidPid } = require('./sdlPadFilter.js')
 

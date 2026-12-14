@@ -32,8 +32,7 @@ const axisButtons = [
     [ 21, 22 ]
 ]
 
-//chromium reads every controller directly, so under steam input each press would arrive twice (the physical controller, and steam's virtual copy of it)
-//so only the controllers sdl would give a game are read, going by the hints steam gives sdl games (read by the main process)
+//under steam input chromium sees both the real controller and steam's virtual copy of it, so only read what sdl would give a game
 const hints = ipcRenderer.sendSync('get-controller-hints')
 const skipReason = createPadFilter(hints)
 
@@ -80,7 +79,7 @@ function isRead(gamepad) {
     return !!gamepad && gamepad.connected && !skipReason(gamepad);
 }
 
-//every controller chromium shows, and whether it's read, along with the hints that decided it (for the about page)
+//for the about page
 function controllers() {
     const pads = Array.from(navigator.getGamepads()).filter((gamepad) => gamepad && gamepad.connected).map((gamepad) => ({
         slot: gamepad.index,
