@@ -2,7 +2,6 @@
     "general": {
         "video_copied": "Videolink in die Zwischenablage kopiert",
         "dislikes": "Dislikes",
-        "steam_controller_notice": "Externer Controller wird nicht erkannt? Probiere das steamdeck-input-disabler-Plugin von Decky aus.",
         "encryption_error": {
             "title": "Etwas ist schiefgelaufen",
             "text": "Dieses Video konnte nicht dekodiert werden. Filme werden in VacuumTube wegen Verschlüsselung nicht unterstützt. Tritt das auch bei anderen Videos auf, versuche dich anzumelden oder das Konto zu wechseln.",

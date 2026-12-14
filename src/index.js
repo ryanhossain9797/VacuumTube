@@ -40,10 +40,14 @@ const permissions = require('./permissions.js')
 const updater = require('./updater.js')
 const userstyles = require('./userstyles.js')
 const ua = require('./ua.js')
+const sdlControllerHints = require('./sdl-controller-hints.js')
+const { displayServer } = require('./display-server.js')
 
 //code
 const youtubeUrl = 'https://www.youtube.com/tv'
 const runningOnSteam = process.env.SteamOS === '1' && process.env.SteamGamepadUI === '1'
+const controllerHints = sdlControllerHints.readControllerHints(process.env)
+const display = displayServer({ ozonePlatform: electron.app.commandLine.getSwitchValue('ozone-platform') }) //before flags.txt, since chromium has already picked by now
 
 let win;
 let config;
@@ -136,6 +140,9 @@ async function main() {
     if (disabledFeatures.length > 0) {
         electron.app.commandLine.appendSwitch('disable-features', disabledFeatures.join(','))
     }
+
+    console.log(`[Controller] Steam Input hints: ${sdlControllerHints.describeHints(controllerHints)}`)
+    if (display) console.log(`[Display] ${display.name}${display.gamescope ? ' (gamescope)' : ''}`)
 
     electron.app.on('window-all-closed', () => {
         if (process.platform !== 'darwin') electron.app.quit()
@@ -260,6 +267,12 @@ async function main() {
         event.returnValue = config;
     })
 
+    electron.ipcMain.on('get-controller-hints', (event) => {
+        event.returnValue = controllerHints;
+    })
+
+    electron.ipcMain.handle('get-display-server', () => display)
+
     //etc helpers
     electron.ipcMain.handle('is-focused', () => {
         if (win) {
@@ -267,10 +280,6 @@ async function main() {
         } else {
             return false;
         }
-    })
-
-    electron.ipcMain.handle('is-steam', () => {
-        return runningOnSteam;
     })
 
     electron.ipcMain.handle('reload', () => {

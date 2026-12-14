@@ -2,7 +2,6 @@
     "general": {
         "video_copied": "Video link copied to clipboard",
         "dislikes": "Dislikes",
-        "steam_controller_notice": "External controller isn't detected? Try the steamdeck-input-disabler plugin from Decky.",
         "encryption_error": {
             "title": "Something went wrong",
             "text": "This video couldn't be decoded. Movies aren't supported in VacuumTube due to encryption. If this happens on other videos, try logging in or switching accounts.",
@@ -328,6 +327,30 @@
                 "unsupported_detail": "Use the update method shown below to check for a newer version.",
                 "view_update_source": "View update source",
                 "view_releases": "View latest releases"
+            },
+            "controllers": {
+                "title": "Controllers",
+                "steam_input_label": "Steam Input",
+                "steam_input_none": "Not in use",
+                "virtual_on": "Virtual controllers on",
+                "virtual_off": "Virtual controllers off",
+                "ignored_count": "{count} ignored",
+                "allowed_count": "only {count} allowed",
+                "display_label": "Display",
+                "displays": {
+                    "x11": "X11",
+                    "wayland": "Wayland"
+                },
+                "under_gamescope": "{display} (gamescope)",
+                "slot": "Slot {slot}",
+                "read": "Used",
+                "skipped": "Skipped",
+                "reasons": {
+                    "steam_virtual": "Steam's virtual controller, only used when launched through Steam Input",
+                    "ignored": "Used through Steam's virtual controller instead",
+                    "not_allowed": "Not on the list of controllers to use"
+                },
+                "none": "No controllers yet. Press a button on one to show it here."
             }
         }
     },

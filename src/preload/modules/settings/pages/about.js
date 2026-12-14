@@ -4,6 +4,8 @@
 const fs = require('fs')
 const path = require('path')
 const { ipcRenderer } = require('electron')
+const controller = require('../../../util/controller')
+const { controllerRows } = require('../../../util/controllerInfo')
 
 const iconPath = path.join(__dirname, '../../../../../assets/icon.png') //good lord
 const iconDataUrl = `data:image/png;base64,${fs.readFileSync(iconPath).toString('base64')}`
@@ -20,10 +22,14 @@ let state = {
     progress: null
 }
 
+let display = null; //linux only, see src/display-server.js
+
 ipcRenderer.on('update-state-changed', (event, next) => {
     state = next;
     refresh?.()
 })
+
+controller.on('controllers-changed', () => refresh?.())
 
 function fill(template, values) {
     return template.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
@@ -107,6 +113,8 @@ module.exports = {
             console.error('[About] Failed to load application information:', err)
             state = { ...state, status: 'error' }
         }
+
+        display = await ipcRenderer.invoke('get-display-server').catch(() => null)
     },
 
     sections: (config, locale) => {
@@ -127,6 +135,10 @@ module.exports = {
                     { type: 'info', title: about.installation_label, value: about.installations[state.installationType] || about.installations.unknown },
                     { type: 'info', title: about.update_method_label, value: updateMethodLabel(about) }
                 ]
+            },
+            {
+                title: about.controllers.title,
+                rows: controllerRows(controller.controllers(), display, about.controllers)
             },
             {
                 rows: [

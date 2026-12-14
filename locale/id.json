@@ -1,8 +1,7 @@
 {
     "general": {
         "video_copied": "Tautan video disalin ke papan klip",
-        "dislikes": "Tidak Suka",
-        "steam_controller_notice": "Pengontrol eksternal tidak terdeteksi? Coba plugin steamdeck-input-disabler dari Decky."
+        "dislikes": "Tidak Suka"
     },
     "settings": {
         "generic": {

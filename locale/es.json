@@ -2,7 +2,6 @@
     "general": {
         "video_copied": "Enlace del vídeo copiado al portapapeles",
         "dislikes": "No me gusta",
-        "steam_controller_notice": "¿No se detecta el mando externo? Prueba el plugin steamdeck-input-disabler de Decky.",
         "encryption_error": {
             "title": "Se ha producido un error",
             "text": "No se ha podido decodificar este vídeo. Las películas no son compatibles con VacuumTube debido al cifrado. Si te pasa con otros vídeos, prueba a iniciar sesión o a cambiar de cuenta.",

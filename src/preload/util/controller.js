@@ -16,6 +16,7 @@ axes are read as virtual buttons past that:
 
 const { ipcRenderer } = require('electron')
 const { EventEmitter } = require('events')
+const { createPadFilter, gamepadName, gamepadVidPid } = require('./sdlPadFilter.js')
 
 const emitter = new EventEmitter()
 
@@ -31,8 +32,13 @@ const axisButtons = [
     [ 21, 22 ]
 ]
 
+//under steam input chromium sees both the real controller and steam's virtual copy of it, so only read what sdl would give a game
+const hints = ipcRenderer.sendSync('get-controller-hints')
+const skipReason = createPadFilter(hints)
+
 const pressedButtons = {}
 let buttonRepeatTimeout;
+let seenControllers = '';
 
 let focused = true;
 
@@ -50,22 +56,39 @@ function pollGamepads() {
     const gamepads = navigator.getGamepads()
 
     for (let index in pressedButtons) {
-        if (!gamepads[index] && pressedButtons[index]) { //disconnected
+        if (pressedButtons[index] && !isRead(gamepads[index])) { //disconnected, or its slot now holds a controller that's skipped
             releaseAll(pressedButtons[index])
             pressedButtons[index] = null;
         }
     }
 
-    const steamInput = gamepads.find(g => g && g.id.endsWith('(STANDARD GAMEPAD Vendor: 28de Product: 11ff)'))
-    if (steamInput) { //the one true controller here
-        handleGamepad(steamInput)
-    } else {
-        for (let gamepad of gamepads) {
-            if (gamepad && gamepad.connected) handleGamepad(gamepad)
-        }
+    for (let gamepad of gamepads) {
+        if (isRead(gamepad)) handleGamepad(gamepad)
+    }
+
+    const seen = Array.from(gamepads, (gamepad) => gamepad && gamepad.connected ? `${gamepad.index}:${gamepad.id}` : '').join('|')
+    if (seen !== seenControllers) {
+        seenControllers = seen;
+        emitter.emit('controllers-changed')
     }
 
     requestAnimationFrame(pollGamepads)
+}
+
+function isRead(gamepad) {
+    return !!gamepad && gamepad.connected && !skipReason(gamepad);
+}
+
+//for the about page
+function controllers() {
+    const pads = Array.from(navigator.getGamepads()).filter((gamepad) => gamepad && gamepad.connected).map((gamepad) => ({
+        slot: gamepad.index,
+        name: gamepadName(gamepad.id),
+        vidPid: gamepadVidPid(gamepad.id),
+        skipped: skipReason(gamepad)
+    }))
+
+    return { hints, pads };
 }
 
 function handleGamepad(gamepad) {
@@ -160,5 +183,7 @@ function stopButtonRepeat() {
     clearTimeout(buttonRepeatTimeout)
     clearInterval(buttonRepeatTimeout)
 }
+
+emitter.controllers = controllers;
 
 module.exports = emitter;
